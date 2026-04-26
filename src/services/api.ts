@@ -90,6 +90,8 @@ function formatVolume(v: number): string {
 
 export interface CryptoData {
   id: string;
+  symbol: string;
+  name: string;
   price: number;
   change1D: number;
   change7D: number;
@@ -115,6 +117,8 @@ export async function fetchCoinGeckoData(ids: string[]): Promise<Record<string, 
     for (const coin of marketData) {
       result[coin.id] = {
         id: coin.id,
+        symbol: coin.symbol.toUpperCase(),
+        name: coin.name,
         price: coin.current_price,
         change1D: coin.price_change_percentage_24h || 0,
         change7D: coin.price_change_percentage_7d_in_currency || 0,

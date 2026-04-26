@@ -108,9 +108,7 @@ const marketInfo = computed(() => {
 
     <div class="relative z-10 flex flex-wrap items-start justify-between gap-6">
       <div class="flex items-center gap-4">
-        <div class="grid h-12 w-12 place-items-center rounded-xl bg-black/20 text-on-dark">
-          <span class="text-lg font-semibold">◈</span>
-        </div>
+        <img src="/ant-logo.svg" class="h-10 w-10" alt="Antvest Logo" />
         <div>
           <h1 class="text-2xl font-semibold tracking-tight text-on-dark">
             Global Market Overview
@@ -131,7 +129,7 @@ const marketInfo = computed(() => {
         <button class="rounded-full border border-white/20 px-4 py-2 text-xs text-on-dark hover:bg-white/10 transition-colors">
           Compare benchmark
         </button>
-        <button class="rounded-full bg-white/95 px-4 py-2 text-xs font-medium text-text-primary hover:bg-white transition-colors">
+        <button class="rounded-full bg-on-dark/95 px-4 py-2 text-xs font-bold text-hero hover:bg-on-dark transition-colors">
           View report
         </button>
       </div>

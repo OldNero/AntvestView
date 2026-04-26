@@ -175,6 +175,43 @@ export function useMarketData() {
     loadData()
   })
 
+  async function getAssetDetail(symbol: string) {
+    const isCrypto = ['BTC', 'ETH', 'SOL', 'USDT', 'BNB', 'XRP', 'USDC', 'stETH', 'DOGE', 'ADA'].includes(symbol)
+    
+    if (isCrypto) {
+      const idMap: Record<string, string> = {
+        'BTC': 'bitcoin', 'ETH': 'ethereum', 'SOL': 'solana', 'USDT': 'tether',
+        'BNB': 'binancecoin', 'XRP': 'ripple', 'USDC': 'usd-coin', 'stETH': 'staked-ether',
+        'DOGE': 'dogecoin', 'ADA': 'cardano'
+      }
+      const id = idMap[symbol]
+      const data = await fetchCoinGeckoData([id])
+      const d = data[id]
+      return {
+        symbol,
+        name: d?.name || symbol,
+        price: d?.price || 0,
+        change: d?.change1D || 0,
+        marketCap: d?.marketCap || 'N/A',
+        volume: d?.volume || 'N/A',
+        series: d?.series || [],
+        color: '#F59E0B' // default crypto color
+      }
+    } else {
+      const d = await fetchAlphaVantageDaily(symbol)
+      return {
+        symbol,
+        name: symbol, // Alpha Vantage doesn't give full name in daily
+        price: d.price,
+        change: d.change1D,
+        marketCap: 'N/A',
+        volume: d.volume,
+        series: d.series,
+        color: '#2563EB'
+      }
+    }
+  }
+
   return {
     loading,
     error,
@@ -183,6 +220,7 @@ export function useMarketData() {
     cryptoWatchlist,
     spyData,
     heroStats,
+    getAssetDetail,
     refresh: loadData
   }
 }

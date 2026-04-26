@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import Sparkline from './Sparkline.vue'
 import SignalBadge from './SignalBadge.vue'
 
@@ -13,9 +14,14 @@ export interface Asset {
   glyph: string
 }
 
-defineProps<{
+const props = defineProps<{
   asset: Asset
 }>()
+
+const router = useRouter()
+const navigate = () => {
+  router.push(`/asset/${props.asset.symbol}`)
+}
 
 function formatPrice(p: number) {
   if (p >= 1000) return p.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
@@ -24,7 +30,10 @@ function formatPrice(p: number) {
 </script>
 
 <template>
-  <div class="panel group p-5 transition-shadow hover:shadow-panel-hover">
+  <div 
+    @click="navigate"
+    class="panel group p-5 transition-all hover:shadow-panel-hover cursor-pointer hover:border-primary/20"
+  >
     <div class="flex items-start justify-between">
       <div class="flex items-center gap-3">
         <div class="leading-tight">

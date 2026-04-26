@@ -16,9 +16,9 @@ const numeric = computed(() => typeof props.value === 'number' ? props.value : p
 const resolved = computed<Tone>(() => props.tone ?? (numeric.value > 0 ? 'up' : numeric.value < 0 ? 'down' : 'neutral'))
 
 const styles: Record<Tone, string> = {
-  up: 'bg-[hsl(142_71%_45%_/_0.15)] text-[hsl(142_71%_45%)]',
-  down: 'bg-[hsl(0_84%_60%_/_0.15)] text-[hsl(0_84%_60%)]',
-  neutral: 'bg-[hsl(38_92%_50%_/_0.15)] text-[hsl(38_92%_50%)]',
+  up: 'bg-signal-green/15 text-signal-green',
+  down: 'bg-signal-red/15 text-signal-red',
+  neutral: 'bg-signal-amber/15 text-signal-amber',
 }
 
 const display = computed(() => {

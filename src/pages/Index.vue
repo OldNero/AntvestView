@@ -1,13 +1,42 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import SidebarNav from '../components/ui/SidebarNav.vue'
 import HeroBanner from '../components/ui/HeroBanner.vue'
 import AssetCard from '../components/ui/AssetCard.vue'
 import MainChart from '../components/ui/MainChart.vue'
 import StrategyPanel from '../components/ui/StrategyPanel.vue'
 import CompactWatchlist from '../components/ui/CompactWatchlist.vue'
+import DashboardSkeleton from '../components/ui/DashboardSkeleton.vue'
 import { useMarketData } from '../composables/useMarketData'
+import { usePortfolio } from '../composables/usePortfolio'
 
-const { loading, error, featured, equityWatchlist, cryptoWatchlist, spyData, heroStats } = useMarketData()
+const { loading, error, featured, equityWatchlist, cryptoWatchlist, spyData } = useMarketData()
+const { totalValue, holdings, dailyPnLPercent } = usePortfolio()
+
+const dynamicHeroStats = computed(() => [
+  {
+    label: 'Portfolio Balance',
+    value: `$${totalValue.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`,
+    sub: 'Total Net Worth · USD',
+    isBalance: true
+  },
+  {
+    label: 'Portfolio Performance',
+    value: `${dailyPnLPercent.value > 0 ? '+' : ''}${dailyPnLPercent.value}%`,
+    sub: 'Daily Change · vs S&P +0.45%',
+    tone: dailyPnLPercent.value >= 0 ? 'up' : 'down',
+  },
+  {
+    label: 'Holdings Count',
+    value: holdings.value.length.toString(),
+    sub: `${holdings.value.filter(h => h.category === 'Equity').length} equities · ${holdings.value.filter(h => h.category === 'Crypto').length} crypto`,
+  },
+  {
+    label: 'Market Status',
+    value: 'Active',
+    sub: 'Global exchanges monitored',
+  },
+])
 
 </script>
 
@@ -17,16 +46,15 @@ const { loading, error, featured, equityWatchlist, cryptoWatchlist, spyData, her
       <SidebarNav />
 
       <main class="flex-1 space-y-6 overflow-hidden min-w-0">
-        <section v-if="loading" class="flex h-64 items-center justify-center">
-          <div class="text-text-secondary">Loading market data...</div>
-        </section>
+        <DashboardSkeleton v-if="loading" />
+
 
         <section v-else-if="error" class="flex h-64 items-center justify-center text-signal-red">
           <div>{{ error }}</div>
         </section>
 
         <template v-else>
-          <HeroBanner :stats="heroStats" />
+          <HeroBanner :stats="dynamicHeroStats" />
 
           <section>
             <div class="mb-4 flex items-end justify-between">

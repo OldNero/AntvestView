@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import Sparkline from './Sparkline.vue'
 import SignalBadge from './SignalBadge.vue'
 
@@ -17,6 +18,11 @@ defineProps<{
   rows: Row[]
 }>()
 
+const router = useRouter()
+const navigate = (symbol: string) => {
+  router.push(`/asset/${symbol}`)
+}
+
 function fmtPrice(p: number) {
   return p >= 1000
     ? p.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
@@ -34,7 +40,8 @@ function fmtPrice(p: number) {
       <div
         v-for="r in rows"
         :key="r.symbol"
-        class="group flex items-center justify-between py-2 px-2 -mx-2 rounded-xl transition-colors hover:bg-black/[0.025]"
+        @click="navigate(r.symbol)"
+        class="group flex items-center justify-between py-2 px-2 -mx-2 rounded-xl transition-colors hover:bg-black/[0.04] cursor-pointer"
       >
         <div class="flex items-center gap-2">
           <div class="leading-tight">
