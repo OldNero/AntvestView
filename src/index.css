@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-background: hsl(220 9% 92%);
+  --color-surface: hsl(0 0% 100%);
+  --color-hero: hsl(212 8% 53%);
+  --color-card-dark: hsl(207 9% 40%);
+  --color-primary: hsl(215 28% 17%);
+  
+  --color-text-primary: hsl(0 0% 10%);
+  --color-text-secondary: hsl(220 9% 46%);
+  
+  --color-signal-green: hsl(142 71% 45%);
+  --color-signal-red: hsl(0 84% 60%);
+  --color-signal-amber: hsl(38 92% 50%);
+
+  --color-on-dark: hsl(0 0% 100%);
+
+  --shadow-panel-hover: 0 4px 24px hsl(0 0% 0% / 0.08);
+
+  /* Force 2px radius across all tailwind rounded utilities */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+  --radius-full: 2px;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'tnum' 1, 'cv11' 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  
+  /* Tabular numerals for all financial figures */
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  .panel {
+    border-radius: 2px;
+    background-color: var(--color-surface);
+    box-shadow: 0 2px 16px hsl(0 0% 0% / 0.06);
+  }
+  .hero-panel {
+    border-radius: 2px;
+    color: var(--color-on-dark);
+    background-color: var(--color-hero);
+  }
+  .dark-panel {
+    border-radius: 2px;
+    color: var(--color-on-dark);
+    background-color: var(--color-card-dark);
+  }
+}
