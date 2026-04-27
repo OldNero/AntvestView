@@ -132,6 +132,10 @@ export function usePortfolio() {
     return Object.entries(groups).map(([name, value]) => ({ name, value }))
   })
 
+  const addTrade = (trade: Trade) => {
+    trades.value = [trade, ...trades.value].slice(0, 500)
+  }
+
   return {
     holdings,
     trades,
@@ -140,7 +144,8 @@ export function usePortfolio() {
     dailyPnLPercent,
     riskMetrics,
     allocation,
-    importTrades
+    importTrades,
+    addTrade
   }
 }
 

@@ -116,22 +116,22 @@ const handleSave = async () => {
                   <label class="block text-[10px] uppercase tracking-widest text-text-secondary mb-2">Base Currency</label>
                   <select 
                     v-model="form.currency"
-                    class="w-full rounded-lg bg-black/5 p-4 text-sm focus:outline-none appearance-none"
+                    class="w-full rounded-lg bg-surface-secondary p-4 text-sm focus:outline-none appearance-none"
                   >
-                    <option value="USD">USD - US Dollar</option>
-                    <option value="EUR">EUR - Euro</option>
-                    <option value="GBP">GBP - British Pound</option>
+                    <option value="USD" class="bg-surface text-text-primary">USD - US Dollar</option>
+                    <option value="EUR" class="bg-surface text-text-primary">EUR - Euro</option>
+                    <option value="GBP" class="bg-surface text-text-primary">GBP - British Pound</option>
                   </select>
                 </div>
                 <div>
                   <label class="block text-[10px] uppercase tracking-widest text-text-secondary mb-2">Market Timezone</label>
                   <select 
                     v-model="form.timezone"
-                    class="w-full rounded-lg bg-black/5 p-4 text-sm focus:outline-none appearance-none"
+                    class="w-full rounded-lg bg-surface-secondary p-4 text-sm focus:outline-none appearance-none"
                   >
-                    <option value="America/New_York">New York (EST)</option>
-                    <option value="Europe/London">London (GMT)</option>
-                    <option value="Asia/Tokyo">Tokyo (JST)</option>
+                    <option value="America/New_York" class="bg-surface text-text-primary">New York (EST)</option>
+                    <option value="Europe/London" class="bg-surface text-text-primary">London (GMT)</option>
+                    <option value="Asia/Tokyo" class="bg-surface text-text-primary">Tokyo (JST)</option>
                   </select>
                 </div>
               </div>

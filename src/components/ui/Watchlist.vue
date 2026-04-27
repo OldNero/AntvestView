@@ -40,7 +40,7 @@ function fmtPrice(p: number) {
           v-for="(t, i) in ['All', 'Stocks', 'Crypto']"
           :key="t"
           class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
-          :class="i === 0 ? 'bg-text-primary text-on-dark' : 'text-text-secondary hover:text-text-primary'"
+          :class="i === 0 ? 'bg-text-primary text-background' : 'text-text-secondary hover:text-text-primary'"
         >
           {{ t }}
         </button>

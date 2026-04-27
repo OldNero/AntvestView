@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import SidebarNav from '../components/ui/SidebarNav.vue'
 import SignalBadge from '../components/ui/SignalBadge.vue'
+import AdvancedChart from '../components/ui/AdvancedChart.vue'
 import { usePortfolio, type Trade } from '../composables/usePortfolio'
 import { 
   Brain, 
@@ -11,7 +12,10 @@ import {
   AlertTriangle, 
   Calendar,
   Zap,
-  Target
+  Target,
+  LineChart,
+  ShieldAlert,
+  Flame
 } from 'lucide-vue-next'
 
 const { trades } = usePortfolio()
@@ -34,9 +38,9 @@ const analyzedData = computed(() => {
     let inventory: { qty: number, price: number, time: string }[] = []
     
     symbolTrades.forEach(t => {
-      if (t.side === 'Buy') {
+      if (t.side === 'Buy' || t.side === 'Deposit') {
         inventory.push({ qty: t.qty, price: t.price, time: t.time })
-      } else if (t.side === 'Sell') {
+      } else if (t.side === 'Sell' || t.side === 'Withdrawal') {
         let sellQty = t.qty
         let realizedProfit = 0
         let totalCost = 0
@@ -72,7 +76,19 @@ const analyzedData = computed(() => {
     })
   })
   
-  return closed
+  return closed.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime())
+})
+
+const equityCurve = computed(() => {
+  let balance = 0
+  if (analyzedData.value.length === 0) return []
+  return analyzedData.value.map(t => {
+    balance += t.profit
+    return {
+      time: t.time.split(' ')[0],
+      value: balance
+    }
+  })
 })
 
 const stats = computed(() => {
@@ -86,13 +102,24 @@ const stats = computed(() => {
   
   const avgDurationMs = data.reduce((sum, t) => sum + t.duration, 0) / data.length
   
+  // Detect "Revenge Trading" (3+ losses in same day)
+  const lossesByDay: Record<string, number> = {}
+  losses.forEach(l => {
+    const d = l.time.split(' ')[0]
+    lossesByDay[d] = (lossesByDay[d] || 0) + 1
+  })
+  const revengeDays = Object.values(lossesByDay).filter(count => count >= 3).length
+
   return {
     winRate: (wins.length / data.length) * 100,
     profitFactor: totalLoss > 0 ? totalProfit / totalLoss : totalProfit,
-    avgProfit: totalProfit / wins.length,
-    avgLoss: totalLoss / losses.length,
+    avgProfit: wins.length > 0 ? totalProfit / wins.length : 0,
+    avgLoss: losses.length > 0 ? totalLoss / losses.length : 0,
     avgHoldingTime: Math.round(avgDurationMs / (1000 * 60 * 60 * 24)), // days
-    totalTrades: data.length
+    totalTrades: data.length,
+    revengeDays,
+    maxWin: Math.max(...data.map(d => d.profit), 0),
+    maxLoss: Math.min(...data.map(d => d.profit), 0)
   }
 })
 
@@ -105,7 +132,28 @@ const behavioralInsights = computed(() => {
       title: 'High Selective Precision',
       desc: 'Your win rate is well above institutional benchmarks. You exhibit strong entry discipline.',
       icon: Target,
-      color: 'text-signal-green'
+      color: 'text-signal-green',
+      type: 'Strength'
+    })
+  }
+  
+  if (stats.value.revengeDays > 0) {
+    insights.push({
+      title: 'Revenge Trading Bias',
+      desc: `Detected ${stats.value.revengeDays} sessions where you chased losses. High risk of capital erosion.`,
+      icon: Flame,
+      color: 'text-signal-red',
+      type: 'Pitfall'
+    })
+  }
+
+  if (Math.abs(stats.value.maxLoss) > stats.value.avgProfit * 3) {
+    insights.push({
+      title: 'Fat-Tail Risk',
+      desc: 'Your largest loss is disproportionately larger than your average win. One mistake can wipe weeks of gains.',
+      icon: ShieldAlert,
+      color: 'text-signal-red',
+      type: 'Pitfall'
     })
   }
   
@@ -114,23 +162,8 @@ const behavioralInsights = computed(() => {
       title: 'High Velocity Bias',
       desc: 'Positions are closed rapidly. You may be cutting winners too early to avoid volatility.',
       icon: Zap,
-      color: 'text-signal-amber'
-    })
-  } else if (stats.value.avgHoldingTime > 30) {
-    insights.push({
-      title: 'Strategic Patience',
-      desc: 'Long holding times suggest you are capturing full macro trends effectively.',
-      icon: Clock,
-      color: 'text-primary'
-    })
-  }
-
-  if (stats.value.profitFactor < 1.5) {
-    insights.push({
-      title: 'Risk Skew Warning',
-      desc: 'Your average loss is nearly equal to your average win. Tighten stop-losses.',
-      icon: AlertTriangle,
-      color: 'text-signal-red'
+      color: 'text-signal-amber',
+      type: 'Tendency'
     })
   }
   
@@ -146,7 +179,6 @@ const dayPerformance = computed(() => {
   })
   return Object.entries(perf).map(([name, value]) => ({ name, value }))
 })
-
 </script>
 
 <template>
@@ -215,7 +247,7 @@ const dayPerformance = computed(() => {
 
             <div class="panel p-6">
               <div class="flex items-center justify-between mb-4">
-                <span class="text-xs font-bold uppercase tracking-wider text-text-secondary">Avg Win/Loss</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-text-secondary">Expected Value</span>
                 <BarChart3 class="h-4 w-4 text-text-secondary" />
               </div>
               <div class="flex items-baseline gap-2">
@@ -223,12 +255,78 @@ const dayPerformance = computed(() => {
                 <span class="text-sm text-text-secondary">/</span>
                 <span class="text-xl font-bold text-signal-red num">-{{ Math.round(stats?.avgLoss || 0) }}</span>
               </div>
-              <p class="text-[10px] text-text-secondary mt-2">Expectancy per trade: ${{ Math.round((stats?.avgProfit || 0) * (stats?.winRate || 0)/100 - (stats?.avgLoss || 0) * (1 - (stats?.winRate || 0)/100)) }}</p>
+              <p class="text-[10px] text-text-secondary mt-2">Net Expectancy: ${{ Math.round((stats?.avgProfit || 0) * (stats?.winRate || 0)/100 - (stats?.avgLoss || 0) * (1 - (stats?.winRate || 0)/100)) }}</p>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <!-- Behavioral Insights -->
+          <!-- Main Analysis Grid -->
+          <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            <!-- Equity Curve (Spans 2 cols) -->
+            <div class="lg:col-span-2 space-y-6">
+              <div class="panel p-6">
+                <div class="flex items-center justify-between mb-8">
+                   <h3 class="text-sm font-bold uppercase tracking-wider text-text-secondary flex items-center gap-3">
+                     <div class="h-8 w-8 rounded-lg bg-primary/5 flex items-center justify-center">
+                       <LineChart class="h-4 w-4 text-primary" />
+                     </div>
+                     Equity Curve (Realized)
+                   </h3>
+                   <div v-if="equityCurve.length" class="flex flex-col items-end gap-1">
+                     <span class="text-[10px] font-bold uppercase text-text-secondary tracking-widest opacity-50">Portfolio Growth</span>
+                     <span class="text-xs font-bold num" :class="equityCurve[equityCurve.length-1].value >= 0 ? 'text-signal-green' : 'text-signal-red'">
+                       ${{ equityCurve[equityCurve.length-1].value.toLocaleString() }}
+                     </span>
+                   </div>
+                </div>
+                <div class="h-[300px] w-full">
+                  <AdvancedChart 
+                    v-if="equityCurve.length"
+                    :data="equityCurve" 
+                    type="area" 
+                    color="#000"
+                  />
+                </div>
+              </div>
+
+              <!-- Trade History Ledger -->
+              <div class="panel">
+                <div class="p-6 border-b border-black/5 flex items-center justify-between">
+                  <h3 class="text-sm font-bold uppercase tracking-wider text-text-secondary">Resolved Cycles</h3>
+                  <span class="text-[10px] text-text-secondary">{{ analyzedData.length }} sessions detected</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left">
+                    <thead>
+                      <tr class="text-[10px] uppercase tracking-widest text-text-secondary border-b border-black/5">
+                        <th class="px-6 py-4 font-bold">Session</th>
+                        <th class="px-6 py-4 font-bold">Outcome</th>
+                        <th class="px-6 py-4 font-bold text-right">Realized P&L</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-black/5">
+                      <tr v-for="(session, idx) in [...analyzedData].reverse().slice(0, 8)" :key="idx" class="hover:bg-black/[0.01] transition-colors group">
+                        <td class="px-6 py-4">
+                          <div class="flex items-center gap-3">
+                            <div class="font-bold text-text-primary">{{ session.symbol }}</div>
+                            <div class="text-[10px] text-text-secondary">{{ new Date(session.time).toLocaleDateString() }}</div>
+                          </div>
+                        </td>
+                        <td class="px-6 py-4">
+                          <SignalBadge :value="session.percent" :show-icon="true" />
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                          <div class="text-sm font-bold num" :class="session.profit > 0 ? 'text-signal-green' : 'text-signal-red'">
+                            {{ session.profit > 0 ? '+' : '' }}${{ session.profit.toLocaleString() }}
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Behavioral Sidebar -->
             <div class="lg:col-span-1 space-y-6">
               <div class="panel p-6">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-text-secondary mb-6 flex items-center gap-2">
@@ -236,13 +334,46 @@ const dayPerformance = computed(() => {
                   Cognitive Analysis
                 </h3>
                 <div class="space-y-4">
-                  <div v-for="insight in behavioralInsights" :key="insight.title" class="flex gap-4 p-4 rounded-xl bg-black/[0.02] border border-black/5">
+                  <div v-for="insight in behavioralInsights" :key="insight.title" class="flex gap-4 p-4 rounded-xl border transition-all"
+                    :class="insight.type === 'Pitfall' ? 'bg-signal-red/5 border-signal-red/10' : 'bg-black/[0.02] border-black/5'"
+                  >
                     <div class="shrink-0">
                       <component :is="insight.icon" class="h-5 w-5" :class="insight.color" />
                     </div>
                     <div>
-                      <h4 class="text-xs font-bold text-text-primary">{{ insight.title }}</h4>
+                      <div class="flex items-center gap-2">
+                        <h4 class="text-xs font-bold text-text-primary">{{ insight.title }}</h4>
+                        <span v-if="insight.type === 'Pitfall'" class="text-[8px] font-bold uppercase px-1.5 py-0.5 bg-signal-red text-white rounded">Warning</span>
+                      </div>
                       <p class="text-[11px] text-text-secondary mt-1 leading-relaxed">{{ insight.desc }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Risk Stats Panel -->
+              <div class="panel p-6">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-text-secondary mb-6 flex items-center gap-2">
+                  <ShieldAlert class="h-4 w-4" />
+                  Institutional Risk Skew
+                </h3>
+                <div class="space-y-6">
+                  <div>
+                    <div class="flex items-center justify-between text-[10px] uppercase font-bold text-text-secondary mb-2">
+                       <span>Largest Gain</span>
+                       <span class="text-signal-green num">+${{ stats?.maxWin.toLocaleString() }}</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-black/5 rounded-full overflow-hidden">
+                      <div class="h-full bg-signal-green" :style="{ width: '100%' }" />
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between text-[10px] uppercase font-bold text-text-secondary mb-2">
+                       <span>Largest Drawdown</span>
+                       <span class="text-signal-red num">${{ stats?.maxLoss.toLocaleString() }}</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-black/5 rounded-full overflow-hidden">
+                      <div class="h-full bg-signal-red" :style="{ width: `${Math.abs(stats?.maxLoss || 0) / (stats?.maxWin || 1) * 100}%` }" />
                     </div>
                   </div>
                 </div>
@@ -271,57 +402,11 @@ const dayPerformance = computed(() => {
                 </div>
               </div>
             </div>
-
-            <!-- Trade History Detail -->
-            <div class="lg:col-span-2">
-              <div class="panel h-full">
-                <div class="p-6 border-b border-black/5 flex items-center justify-between">
-                  <h3 class="text-sm font-bold uppercase tracking-wider text-text-secondary">Resolved Trading Sessions</h3>
-                  <span class="text-[10px] text-text-secondary">{{ analyzedData.length }} cycles detected</span>
-                </div>
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left">
-                    <thead>
-                      <tr class="text-[10px] uppercase tracking-widest text-text-secondary border-b border-black/5">
-                        <th class="px-6 py-4 font-bold">Session / Date</th>
-                        <th class="px-6 py-4 font-bold">Outcome</th>
-                        <th class="px-6 py-4 font-bold">Duration</th>
-                        <th class="px-6 py-4 font-bold text-right">Realized P&L</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-black/5">
-                      <tr v-for="(session, idx) in [...analyzedData].reverse().slice(0, 10)" :key="idx" class="hover:bg-black/[0.01] transition-colors group">
-                        <td class="px-6 py-4">
-                          <div class="flex items-center gap-3">
-                            <div class="font-bold text-text-primary">{{ session.symbol }}</div>
-                            <div class="text-[10px] text-text-secondary">{{ new Date(session.time).toLocaleDateString() }}</div>
-                          </div>
-                        </td>
-                        <td class="px-6 py-4">
-                          <SignalBadge :value="session.percent" :show-icon="true" />
-                        </td>
-                        <td class="px-6 py-4">
-                          <span class="text-xs text-text-secondary">{{ Math.round(session.duration / (1000 * 60 * 60 * 24)) }}d holding</span>
-                        </td>
-                        <td class="px-6 py-4 text-right">
-                          <div class="text-sm font-bold num" :class="session.profit > 0 ? 'text-signal-green' : 'text-signal-red'">
-                            {{ session.profit > 0 ? '+' : '' }}${{ session.profit.toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
-                          </div>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div class="p-4 bg-black/[0.02] text-center">
-                  <button class="text-[10px] font-bold uppercase tracking-widest text-text-secondary hover:text-primary transition-colors">
-                    Load Full Trade Ledger Analysis
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
         </template>
       </main>
     </div>
   </div>
 </template>
+
+

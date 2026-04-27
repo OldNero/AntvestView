@@ -58,6 +58,11 @@ const routes = [
     path: '/calendar',
     name: 'Calendar',
     component: Calendar
+  },
+  {
+    path: '/strategy',
+    name: 'Strategy',
+    component: () => import('../pages/Strategy.vue')
   }
 ]
 

@@ -8,10 +8,19 @@ import { PieChart, ShieldCheck, Activity, Layers, ArrowUpRight, ArrowDownRight, 
 
 
 
-const { holdings, trades, totalValue, dailyPnL, dailyPnLPercent, riskMetrics, allocation, importTrades } = usePortfolio()
+const { holdings, trades, totalValue, dailyPnL, dailyPnLPercent, riskMetrics, allocation, importTrades, addTrade } = usePortfolio()
 const { spyData } = useMarketData()
 
 const fileInput = ref<HTMLInputElement | null>(null)
+const showTradeModal = ref(false)
+
+const tradeForm = ref({
+  symbol: '',
+  side: 'Buy' as 'Buy' | 'Sell',
+  qty: 0,
+  price: 0,
+  commission: 0
+})
 
 const handleFileImport = (e: Event) => {
   const file = (e.target as HTMLInputElement).files?.[0]
@@ -23,6 +32,22 @@ const handleFileImport = (e: Event) => {
     importTrades(text)
   }
   reader.readAsText(file)
+}
+
+const submitTrade = () => {
+  if (!tradeForm.value.symbol || tradeForm.value.qty <= 0) return
+  
+  addTrade({
+    symbol: tradeForm.value.symbol.toUpperCase(),
+    side: tradeForm.value.side,
+    qty: tradeForm.value.qty,
+    price: tradeForm.value.price,
+    commission: tradeForm.value.commission,
+    time: new Date().toISOString().split('T')[0]
+  })
+  
+  showTradeModal.value = false
+  tradeForm.value = { symbol: '', side: 'Buy', qty: 0, price: 0, commission: 0 }
 }
 
 const chartData = computed(() => {
@@ -67,11 +92,18 @@ const getHeatmapColor = (_weight: number) => {
               @change="handleFileImport" 
             />
             <button 
+              @click="showTradeModal = true"
+              class="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-bold text-on-dark hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+            >
+              <Activity class="h-3.5 w-3.5" />
+              Add Trade
+            </button>
+            <button 
               @click="fileInput?.click()"
               class="flex items-center gap-2 rounded-full bg-white/5 px-4 py-2 text-xs font-medium text-text-secondary hover:bg-white/10 transition-colors border border-black/5"
             >
               <Upload class="h-3.5 w-3.5" />
-              Import Trades
+              Import CSV
             </button>
             <div class="flex gap-4 border-l border-black/10 pl-4">
               <div class="text-right">
@@ -287,5 +319,67 @@ const getHeatmapColor = (_weight: number) => {
         </div>
       </main>
     </div>
+
+    <!-- Manual Trade Modal -->
+    <Transition name="fade">
+      <div v-if="showTradeModal" class="fixed inset-0 z-50 flex items-center justify-center p-6">
+        <div class="absolute inset-0 bg-background/80 backdrop-blur-md" @click="showTradeModal = false"></div>
+        <div class="panel relative w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-300">
+          <div class="p-6 border-b border-black/5 bg-black/[0.01]">
+            <h2 class="text-lg font-bold tracking-tight">Execute Manual Entry</h2>
+            <p class="text-[10px] text-text-secondary uppercase tracking-widest mt-1">Record on-chain or off-exchange activity</p>
+          </div>
+          
+          <div class="p-6 space-y-6">
+            <div class="grid grid-cols-2 gap-4">
+              <div class="col-span-2">
+                <label class="block text-[10px] uppercase tracking-widest text-text-secondary mb-2">Asset Symbol</label>
+                <input v-model="tradeForm.symbol" type="text" placeholder="e.g. BTC, NVDA" class="w-full rounded-lg bg-black/5 p-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary/20" />
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-text-secondary mb-2">Transaction Side</label>
+                <select v-model="tradeForm.side" class="w-full rounded-lg bg-black/5 p-3 text-sm focus:outline-none">
+                  <option value="Buy">Buy / Inflow</option>
+                  <option value="Sell">Sell / Outflow</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-text-secondary mb-2">Quantity</label>
+                <input v-model.number="tradeForm.qty" type="number" step="any" class="w-full rounded-lg bg-black/5 p-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary/20" />
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-text-secondary mb-2">Execution Price</label>
+                <input v-model.number="tradeForm.price" type="number" step="any" class="w-full rounded-lg bg-black/5 p-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary/20" />
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-text-secondary mb-2">Commission</label>
+                <input v-model.number="tradeForm.commission" type="number" step="any" class="w-full rounded-lg bg-black/5 p-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary/20" />
+              </div>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+              <button @click="showTradeModal = false" class="flex-1 px-4 py-3 rounded-xl border border-black/5 text-xs font-bold hover:bg-black/5 transition-colors">
+                Cancel
+              </button>
+              <button @click="submitTrade" class="flex-1 px-4 py-3 rounded-xl bg-primary text-on-dark text-xs font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
+                Log Trade
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+</style>

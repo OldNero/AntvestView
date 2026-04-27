@@ -126,7 +126,7 @@ const change = computed(() => ((last.value - first.value) / first.value) * 100)
             :key="t"
             @click="tf = t"
             class="rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors"
-            :class="tf === t ? 'bg-text-primary text-on-dark' : 'text-text-secondary hover:text-text-primary'"
+            :class="tf === t ? 'bg-text-primary text-background' : 'text-text-secondary hover:text-text-primary'"
           >
             {{ t }}
           </button>

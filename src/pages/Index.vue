@@ -64,7 +64,7 @@ const dynamicHeroStats = computed(() => [
                   High-conviction monitors across stocks and crypto
                 </p>
               </div>
-              <button class="rounded-full bg-text-primary px-4 py-2 text-xs font-medium text-on-dark transition-colors hover:bg-text-primary/90">
+              <button class="rounded-full bg-text-primary px-4 py-2 text-xs font-medium text-background transition-colors hover:bg-text-primary/90">
                 View all
               </button>
             </div>

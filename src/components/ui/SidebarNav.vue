@@ -55,8 +55,8 @@ const handleLogout = () => {
 
 const items = [
   { name: 'Dashboard', icon: LayoutDashboard, path: '/' },
+  { name: 'Portfolio', icon: PieChart, path: '/analysis' },
   { name: 'Markets', icon: BarChart3, path: '/markets' },
-  { name: 'Analysis', icon: PieChart, path: '/analysis' },
   { name: 'Strategy', icon: Zap, path: '/strategy' },
   { name: 'Alerts', icon: BellRing, path: '/alerts' },
   { name: 'Tendencies', icon: Brain, path: '/tendencies' },
